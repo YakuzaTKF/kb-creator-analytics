@@ -1,0 +1,31 @@
+name: Collect metrics privately
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: private-creator-analytics
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.repository == 'YakuzaTKF/kb-creator-analytics' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify offline before loading credentials
+        run: python3 -B -m unittest discover -s tests -q
+      - name: Read approved sources and commit private evidence
+        env:
+          VAULT_REPOSITORY: ${{ secrets.VAULT_REPOSITORY }}
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          SOURCE_GOOGLE_CLIENT_ID: ${{ secrets.SOURCE_GOOGLE_CLIENT_ID }}
+          SOURCE_GOOGLE_CLIENT_SECRET: ${{ secrets.SOURCE_GOOGLE_CLIENT_SECRET }}
+          SOURCE_GOOGLE_REFRESH_TOKEN: ${{ secrets.SOURCE_GOOGLE_REFRESH_TOKEN }}
+          SOURCE_YOUTUBE_KEY: ${{ secrets.SOURCE_YOUTUBE_KEY }}
+          SOURCE_BUSINESS_TOKEN: ${{ secrets.SOURCE_BUSINESS_TOKEN }}
+        run: python3 -B -m collector.cli collect
