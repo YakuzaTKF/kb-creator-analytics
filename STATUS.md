@@ -22,8 +22,10 @@
 
 Sem fonte configurada, o estado do negócio permanece `awaiting_sources`. Sem armazenamento configurado, a coleta falha explicitamente. Não declarar operação de métricas reais em produção a partir dos testes sintéticos.
 
-## Reforços em revisão
+## Reforços integrados e identidade preparada
 
-O [PR #2](https://github.com/YakuzaTKF/kb-creator-analytics/pull/2) prepara identidade OIDC sem chave fixa, checkpoints por fonte, cache verificável, backoff/Retry-After, BM25/RRF sobre evidências e avaliação local. 49 regressões offline passaram; oito casos sintéticos de recuperação tiveram zero falso aceite nas três perguntas negativas, sem comprovar eficácia geral.
+O [PR #2](https://github.com/YakuzaTKF/kb-creator-analytics/pull/2) foi integrado: checkpoints por fonte, cache verificável, backoff/Retry-After, BM25/RRF sobre evidências, citações e avaliação local. 49 regressões offline passaram e o [CI do commit integrado](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51513267090) foi aprovado. Oito casos sintéticos de recuperação tiveram zero falso aceite nas três perguntas negativas, sem comprovar eficácia geral.
+
+A [coleta da versão integrada](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51513368328) foi aprovada e gravou checkpoints e cartões verificados no armazém privado. Usou o acesso por PAT existente: a etapa OIDC foi explicitamente ignorada por ainda não estar configurada. As fontes reais continuam desabilitadas; a execução comprova persistência e compatibilidade, não leitura comercial.
 
 A troca real de identidade ainda depende da confirmação para transferir somente os dois novos repositórios à organização e configurar a aplicação privada. O código preparado não remove sozinho a expiração do PAT atual. O inventário de metadados de credenciais foi salvo exclusivamente no armazém privado; acessos de outros produtos não foram alterados.
