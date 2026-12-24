@@ -2,7 +2,7 @@
 
 **Inteligência da operação: criadores, aquisição, SEO, conversão e monetização.**
 
-[Testes](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/ci.yml) · [Coleta](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/collect.yml) · [Monitor](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/monitor.yml) · [Operação](docs/operations.md) · [Tecnologias avaliadas](docs/technology-review.md) · [Identidade de serviço](docs/workload-identity.md) · [Contratos](docs/contracts.md)
+[Testes](https://github.com/kb-media-tech/kb-creator-analytics/actions/workflows/ci.yml) · [Coleta](https://github.com/kb-media-tech/kb-creator-analytics/actions/workflows/collect.yml) · [Monitor](https://github.com/kb-media-tech/kb-creator-analytics/actions/workflows/monitor.yml) · [Operação](docs/operations.md) · [Tecnologias avaliadas](docs/technology-review.md) · [Identidade de serviço](docs/workload-identity.md) · [Contratos](docs/contracts.md)
 
 Este repositório público executa o código. O armazém **kb-creator-data** é privado e recebe eventos pseudônimos, fechamentos de receita, relatórios e contextos recuperáveis. Não publicar resultados reais em logs, issues, Actions artifacts, caches, releases ou Pages.
 
@@ -32,7 +32,7 @@ python3 -B -m collector.cli collect
 python3 -B -m collector.cli monitor
 ```
 
-Coleta/monitor exigem `VAULT_REPOSITORY` e `VAULT_TOKEN` no ambiente. Sem configuração falham explicitamente. Não cole tokens em comandos, código ou chat. [Configuração completa](docs/operations.md).
+No Actions, coleta/monitor recebem `VAULT_TOKEN` temporário por GitHub App com OIDC; não utilizam PAT. O destino privado fica em `VAULT_REPOSITORY`. Para execução local privada, as duas variáveis de ambiente continuam obrigatórias. Sem configuração falham explicitamente. Não cole tokens em comandos, código ou chat. [Configuração completa](docs/operations.md).
 
 ## Execução automática
 

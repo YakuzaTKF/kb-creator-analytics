@@ -160,7 +160,10 @@ class RetrievalQualityTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         for name in ("collect.yml", "monitor.yml"):
             workflow = (root / ".github/workflows" / name).read_text()
-            self.assertIn("vars.VAULT_AUTH_MODE != 'oidc' && secrets.VAULT_TOKEN || steps.vault-app.outputs.token", workflow)
+            self.assertIn("VAULT_TOKEN: ${{ steps.vault-app.outputs.token }}", workflow)
+            self.assertNotIn("secrets.VAULT_TOKEN", workflow)
+            self.assertNotIn("VAULT_AUTH_MODE", workflow)
+            self.assertIn("github.repository_owner == 'kb-media-tech'", workflow)
             self.assertNotIn("private-key:", workflow)
             self.assertIn("github.event.repository.fork == false", workflow)
             self.assertIn("repositories: kb-creator-data", workflow)

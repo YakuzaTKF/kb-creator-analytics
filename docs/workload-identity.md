@@ -1,22 +1,22 @@
 # Autenticação sem renovação manual de PAT
 
-## Alvo preparado
+## Identidade ativada
 
-GitHub App privado da organização `kb-media-tech`, instalado somente em `kb-creator-data`, com Contents read/write e Metadata read. O executor público `kb-creator-analytics` precisa pertencer à mesma organização. As visibilidades e os históricos dos dois repositórios são preservados na transferência; as permissões passam a seguir a organização. Não transferir sem confirmação do proprietário.
+GitHub App privado da organização `kb-media-tech`, instalado somente em `kb-creator-data`, com Contents read/write e Metadata read. O executor público `kb-creator-analytics` precisa pertencer à mesma organização. As visibilidades e os históricos dos dois repositórios são preservados na transferência; as permissões passam a seguir a organização. Transferência dos dois repositórios autorizada e concluída em 24/12/2026.
 
 Dois vínculos OIDC exatos: `.github/workflows/collect.yml@refs/heads/main` e `.github/workflows/monitor.yml@refs/heads/main`, no repositório da organização, somente eventos `schedule` e `workflow_dispatch`. Não confiar em forks, PRs ou qualquer workflow da organização indistintamente. A action oficial 3.5.0, fixada por SHA, troca a identidade da execução por um token temporário e o revoga ao terminar. Coleta solicita escrita; monitor solicita leitura. Não guardar PAT ou chave privada do app no modo OIDC.
 
-Variáveis não secretas do executor: `VAULT_AUTH_MODE=oidc` e `VAULT_APP_CLIENT_ID=<client-id-do-app>`. O destino `VAULT_REPOSITORY` deve apontar para `kb-media-tech/kb-creator-data`. A configuração atual por PAT continua ativa até a migração ser concluída; preparar o código não comprova a troca de identidade.
+A variável não secreta `VAULT_APP_CLIENT_ID` identifica o app. O destino `VAULT_REPOSITORY` aponta para `kb-media-tech/kb-creator-data`. Os workflows usam exclusivamente a saída da troca OIDC; não leem `secrets.VAULT_TOKEN` nem dependem de `VAULT_AUTH_MODE`.
 
-## Corte sem interromper a operação
+## Validação da ativação
 
-1. Confirmar transferência dos dois repositórios para a organização e criação/instalação limitada do app.
-2. Transferir preservando nomes, histórico e visibilidade; confirmar permissões e acesso da conexão de manutenção.
-3. Criar os vínculos de confiança OIDC e configurar as variáveis/destino.
-4. Executar coleta e monitor, conferir as etapas de identidade, escrita/leitura privada e revogação do token temporário.
-5. Conferir execução agendada. Só então retirar o secret e revogar o PAT antigo, com confirmação específica para a revogação.
+- App privado `KB Creator Analytics Vault`, instalado somente no armazém; sem client secret e sem chave privada.
+- Políticas exatas de coleta e monitor na branch `main`, somente `schedule` e `workflow_dispatch`.
+- [Coleta OIDC #4](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51602676526) aprovada: troca de identidade, gravação privada e encerramento da credencial temporária passaram.
+- Coleta e monitor da versão final devem ser conferidos pelos links no STATUS. A execução vazia não comprova conexão de APIs comerciais.
+- O secret PAT antigo permanece armazenado sem uso; sua remoção/revogação definitiva é uma limpeza separada após conferir a agenda. Não precisa ser renovado para estes workflows.
 
-O recurso de federação de GitHub Apps está em prévia pública. Isso elimina a tarefa periódica de renovar o PAT para estes workflows, mas não garante que um provedor nunca revogue um acesso ou exija uma intervenção por mudança de política. Em caso de falha OIDC, a execução deve falhar; não deve tentar voltar silenciosamente a uma credencial pessoal.
+O recurso de federação de GitHub Apps está em prévia pública. Isso elimina a tarefa periódica de renovar o PAT para estes workflows, mas não garante que um provedor nunca revogue um acesso ou exija uma intervenção por mudança de política. Em caso de falha OIDC, a execução falha sem retornar a uma credencial pessoal.
 
 ## Demais provedores
 

@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: contains(fromJSON('["YakuzaTKF","kb-media-tech"]'), github.repository_owner) && github.event.repository.name == 'kb-creator-analytics' && github.event.repository.fork == false && github.ref == 'refs/heads/main'
+    if: github.repository_owner == 'kb-media-tech' && github.event.repository.name == 'kb-creator-analytics' && github.event.repository.fork == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -24,7 +24,6 @@ jobs:
         run: python3 -B -m unittest discover -s tests -q
       - name: Exchange workload identity for a short-lived vault token
         id: vault-app
-        if: vars.VAULT_AUTH_MODE == 'oidc'
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.VAULT_APP_CLIENT_ID }}
@@ -34,7 +33,7 @@ jobs:
       - name: Read approved sources and commit private evidence
         env:
           VAULT_REPOSITORY: ${{ secrets.VAULT_REPOSITORY }}
-          VAULT_TOKEN: ${{ vars.VAULT_AUTH_MODE != 'oidc' && secrets.VAULT_TOKEN || steps.vault-app.outputs.token }}
+          VAULT_TOKEN: ${{ steps.vault-app.outputs.token }}
           SOURCE_GOOGLE_CLIENT_ID: ${{ secrets.SOURCE_GOOGLE_CLIENT_ID }}
           SOURCE_GOOGLE_CLIENT_SECRET: ${{ secrets.SOURCE_GOOGLE_CLIENT_SECRET }}
           SOURCE_GOOGLE_REFRESH_TOKEN: ${{ secrets.SOURCE_GOOGLE_REFRESH_TOKEN }}

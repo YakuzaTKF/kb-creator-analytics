@@ -4,7 +4,7 @@
 
 `kb-creator-analytics`: público, código e execução; `kb-creator-data`: privado, configuração real, entrada e saída. A conexão usada para editar os repositórios precisa enxergar ambos. Isso é separado da credencial do job agendado.
 
-O `GITHUB_TOKEN` automático do repositório público não dá acesso ao privado. Configure `VAULT_TOKEN` como secret de Actions, com Contents read/write somente no armazém privado, e `VAULT_REPOSITORY` com o destino `owner/repo`. Prefira credencial de escopo limitado e com expiração/rotação. Não reutilizar uma credencial ampla do outro RAG sem revisar o escopo. O coletor confirma `private: true` e `visibility: private` antes de ler e antes de escrever.
+O `GITHUB_TOKEN` automático do repositório público não dá acesso ao privado. Os workflows usam o GitHub App privado da organização com OIDC: Contents write na coleta e Contents read no monitor, somente em `kb-creator-data`. Configure `VAULT_APP_CLIENT_ID` como variável e `VAULT_REPOSITORY` como destino privado. O token temporário é obtido a cada execução e revogado ao final; nenhum secret `VAULT_TOKEN` é lido pelo workflow. O coletor confirma `private: true` e `visibility: private` antes de ler e antes de escrever.
 
 Nenhum workflow em pull requests recebe esses secrets. Coleta só roda na `main` do repositório original, com concorrência serial e sem cancelamento. As dependências de Actions são fixadas por SHA; Dependabot propõe atualizações. Logs públicos só mostram mensagens fixas; não há upload de artefatos, dados, caches privados ou anexos de erro.
 
@@ -29,7 +29,7 @@ Use `python3 -B scripts/bootstrap_vault.py --directory /caminho/privado` e envie
 
 O pipeline lê tudo no mesmo commit e publica uma única nova árvore. Uma alteração concorrente na `main` causa rejeição do avanço; não usa force push. Reexecutar depois de revisar o conflito. ID/revisão idempotentes protegem reenvios. Uma falha de fonte externa pode salvar um relatório parcial, sinalizar a fonte e falhar o job; snapshot anterior não vira resultado novo. Falha de contrato/integridade bloqueia toda a promoção. Sem credencial não há heartbeat novo; o monitor detecta atraso do último salvo.
 
-O caminho para retirar o PAT periódico é [identidade de workload](workload-identity.md). No modo OIDC, o token é obtido a cada execução, limitado ao armazém e revogado ao final; não há PAT nem chave privada fixa no workflow. A migração de propriedade e a confiança da aplicação exigem configuração e confirmação próprias antes da ativação. Configuração por PAT permanece somente durante essa transição.
+A [identidade de workload](workload-identity.md) está ativada. Falha na federação interrompe o job; não existe fallback para credencial pessoal.
 
 ## Conectar fontes
 
@@ -44,7 +44,7 @@ Publicidade e eventos podem chegar por lotes no inbox ou por um exportador HTTPS
 ## Validar antes de usar resultados
 
 1. CI do SHA publicado deve passar com fixtures sintéticas.
-2. Conferir privacidade do armazém e configurar os dois secrets de armazenamento.
+2. Conferir privacidade do armazém e conferir a identidade OIDC, sua instalação limitada e o destino privado.
 3. Rodar `collect` manualmente e verificar commit, heartbeat e `awaiting_sources` no armazém.
 4. Conectar uma fonte por vez; conferir janela, fuso, cobertura e valores com o painel oficial.
 5. Validar reenvio sem duplicação e reconciliação de revisão de receita com um ambiente de teste separado.
