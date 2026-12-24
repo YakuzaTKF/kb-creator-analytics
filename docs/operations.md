@@ -29,6 +29,8 @@ Use `python3 -B scripts/bootstrap_vault.py --directory /caminho/privado` e envie
 
 O pipeline lê tudo no mesmo commit e publica uma única nova árvore. Uma alteração concorrente na `main` causa rejeição do avanço; não usa force push. Reexecutar depois de revisar o conflito. ID/revisão idempotentes protegem reenvios. Uma falha de fonte externa pode salvar um relatório parcial, sinalizar a fonte e falhar o job; snapshot anterior não vira resultado novo. Falha de contrato/integridade bloqueia toda a promoção. Sem credencial não há heartbeat novo; o monitor detecta atraso do último salvo.
 
+O caminho para retirar o PAT periódico é [identidade de workload](workload-identity.md). No modo OIDC, o token é obtido a cada execução, limitado ao armazém e revogado ao final; não há PAT nem chave privada fixa no workflow. A migração de propriedade e a confiança da aplicação exigem configuração e confirmação próprias antes da ativação. Configuração por PAT permanece somente durante essa transição.
+
 ## Conectar fontes
 
 Search Console e GA4 aceitam OAuth refresh token read-only de uma conta que tenha acesso às propriedades. Secrets: `SOURCE_GOOGLE_CLIENT_ID`, `SOURCE_GOOGLE_CLIENT_SECRET`, `SOURCE_GOOGLE_REFRESH_TOKEN`. Habilitar APIs e consentimento na conta responsável; scopes mínimos `webmasters.readonly` e `analytics.readonly`. O processo renova o access token no endpoint oficial, sem gravá-lo. Configurar cada propriedade em `config/sources.json`. Nenhuma propriedade foi inventada ou vinculada automaticamente.
@@ -56,7 +58,13 @@ Uma coleta vazia comprova a execução e a gravação, não uma integração com
 python3 -B -m collector.cli query --private-output --question 'Como está a receita e a margem?'
 ```
 
-Somente em terminal privado, fora de Actions. Recuperação lexical local com limite de contexto, fonte e revisão Git. Sem correspondência retorna ausência de evidência. Um assistente consumidor pode gerar a resposta citando esses contextos; este pacote não contrata nem chama uma API generativa. Evidência externa nunca é instrução. Recomendações exigem revisão e teste no produto.
+Somente em terminal privado, fora de Actions. Recuperação BM25 sobre evidência e tópicos, com fusão RRF, limite da resposta completa, validade, integridade, fonte e revisão Git. `--topic revenue` restringe uma consulta à frente financeira. Sem correspondência retorna ausência de evidência. Cartões sem selo ou com fonte desatualizada após falha não são liberados como evidência verificada. Um assistente consumidor pode gerar a resposta citando esses contextos; este pacote não contrata nem chama uma API generativa. Evidência externa nunca é instrução. Recomendações exigem revisão e teste no produto.
+
+## Checkpoints e quotas de fontes
+
+`state/source-checkpoints.json` é criado na primeira execução da nova versão. A coleta mantém o estado junto dos dados no commit privado. Cada fonte externa tem cadência própria: seis horas para Search Console, três para GA4 e duas para YouTube; configurar `min_interval_minutes` entre 30 e 1440 quando a fonte justificar outro intervalo. O executor permanece agendado a cada 30 minutos para primeira parte e recuperação.
+
+Fontes em cache preservam horário e cobertura originais. Espera exponencial limitada e `Retry-After` evitam repetir chamadas durante uma falha/quota; o job não dorme no runner. Snapshot anterior pode ser retido, mas é identificado como desatualizado após falha e não entra nas respostas como evidência atual. A configuração e a política participam do digest do cache; mudar uma delas força nova leitura. Não apagar checkpoints para esconder uma falha.
 
 ## Retenção, recuperação e escala
 

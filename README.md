@@ -2,7 +2,7 @@
 
 **Inteligência da operação: criadores, aquisição, SEO, conversão e monetização.**
 
-[Testes](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/ci.yml) · [Coleta](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/collect.yml) · [Monitor](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/monitor.yml) · [Operação](docs/operations.md) · [Evolução contínua](docs/continuous-improvement.md) · [Contratos](docs/contracts.md)
+[Testes](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/ci.yml) · [Coleta](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/collect.yml) · [Monitor](https://github.com/YakuzaTKF/kb-creator-analytics/actions/workflows/monitor.yml) · [Operação](docs/operations.md) · [Tecnologias avaliadas](docs/technology-review.md) · [Identidade de serviço](docs/workload-identity.md) · [Contratos](docs/contracts.md)
 
 Este repositório público executa o código. O armazém **kb-creator-data** é privado e recebe eventos pseudônimos, fechamentos de receita, relatórios e contextos recuperáveis. Não publicar resultados reais em logs, issues, Actions artifacts, caches, releases ou Pages.
 
@@ -13,7 +13,7 @@ Este repositório público executa o código. O armazém **kb-creator-data** é 
 | Aquisição | Adaptador oficial GA4: sessões, canais, páginas, engajamento e eventos principais | Configuração da propriedade e amostragem/limiares permanecem explícitos |
 | Publicidade | Contrato de fechamentos confirmados com revisão, moeda e origem confiável | API específica de cada rede depende da rede e do acesso disponíveis |
 | Redes sociais | Adaptador oficial YouTube para contadores públicos de canais selecionados | Contadores de vida inteira, com valores ocultos/arredondados; sem atribuição de receita |
-| Consulta para agentes | Recuperação lexical local, período, revisão Git e fonte | Não inclui modelo generativo nem busca semântica nesta versão |
+| Consulta para agentes | BM25 sobre evidência e tópicos, RRF, validade, integridade, período e citações | Não inclui modelo generativo nem embeddings nesta versão |
 | Evolução | Cobertura por frente, lacunas, hipóteses e feedback vinculado | Repetir dados não conta como novo aprendizado; sugestão não aprova mudança |
 
 ## Estado inicial
@@ -27,6 +27,7 @@ Python 3.11 ou superior, somente biblioteca padrão:
 ```sh
 python3 -B -m unittest discover -s tests -v
 python3 -B scripts/check_public.py
+python3 -B -m collector.evaluate
 python3 -B -m collector.cli collect
 python3 -B -m collector.cli monitor
 ```

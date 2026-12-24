@@ -14,7 +14,8 @@ def advance(previous, report, snapshots, evidence_digest, collection_id, now):
     require(previous.get("schema_version") == 1, "invalid_evolution_state")
     if previous.get("collection_id") == collection_id:
         return deepcopy(previous)
-    collected = {snapshot["kind"] for snapshot in snapshots.values() if snapshot["rows"]}
+    available = {source["id"] for source in report.get("sources", []) if source["status"] in {"collected", "cached"}}
+    collected = {snapshot["kind"] for key, snapshot in snapshots.items() if snapshot["rows"] and key in available}
     current = report["current"]
     fronts = {
         "creators": bool(current["observed_creators"]),

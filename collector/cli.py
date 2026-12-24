@@ -13,6 +13,7 @@ def main():
     parser.add_argument("command", choices=("collect", "monitor", "query"))
     parser.add_argument("--question", default="")
     parser.add_argument("--private-output", action="store_true")
+    parser.add_argument("--topic")
     args = parser.parse_args()
     if args.command == "query" and (os.environ.get("GITHUB_ACTIONS") or not args.private_output):
         print("Query output requires an explicitly private local session.", file=sys.stderr)
@@ -34,7 +35,7 @@ def main():
             require(heartbeat["status"] != "partial", "partial_collection")
             print("Private heartbeat verified. Source availability remains recorded privately.")
             return 0
-        result = retrieve(args.question, store.read("knowledge/contexts.json"), store.head)
+        result = retrieve(args.question, store.read("knowledge/contexts.json"), store.head, topic=args.topic)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception:

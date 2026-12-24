@@ -188,6 +188,9 @@ class FakeStore:
     def read(self, path):
         return deepcopy(self.files[path])
 
+    def read_optional(self, path, default):
+        return deepcopy(self.files.get(path, default))
+
     def write(self, files):
         self.files.update(deepcopy(files))
         self.writes += 1
@@ -209,7 +212,7 @@ class PipelineTests(unittest.TestCase):
         run(store, NOW)
         run(store, NOW)
         self.assertEqual(store.files["reports/latest.json"]["current"]["event_counts"]["page_view"], 1)
-        response = retrieve("receita margem anúncios", store.files["knowledge/contexts.json"], store.head)
+        response = retrieve("receita margem anúncios", store.files["knowledge/contexts.json"], store.head, now=NOW)
         self.assertEqual(response["contexts"][0]["id"], "revenue")
         self.assertEqual(response["contexts"][0]["source_revision"], store.head)
 
@@ -243,7 +246,7 @@ class PipelineTests(unittest.TestCase):
                 GitHubStore("owner/repo", "token", http).open()
 
     def test_no_evidence_does_not_invent_answer(self):
-        result = retrieve("astronomia", cards(build_report([], [], NOW)), "rev")
+        result = retrieve("astronomia", cards(build_report([], [], NOW)), "a" * 40, now=NOW)
         self.assertEqual(result["status"], "no_matching_evidence")
         self.assertEqual(result["contexts"], [])
 
