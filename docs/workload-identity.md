@@ -1,0 +1,29 @@
+# Autenticação sem renovação manual de PAT
+
+## Alvo preparado
+
+GitHub App privado da organização `kb-media-tech`, instalado somente em `kb-creator-data`, com Contents read/write e Metadata read. O executor público `kb-creator-analytics` precisa pertencer à mesma organização. As visibilidades e os históricos dos dois repositórios são preservados na transferência; as permissões passam a seguir a organização. Não transferir sem confirmação do proprietário.
+
+Dois vínculos OIDC exatos: `.github/workflows/collect.yml@refs/heads/main` e `.github/workflows/monitor.yml@refs/heads/main`, no repositório da organização, somente eventos `schedule` e `workflow_dispatch`. Não confiar em forks, PRs ou qualquer workflow da organização indistintamente. A action oficial 3.5.0, fixada por SHA, troca a identidade da execução por um token temporário e o revoga ao terminar. Coleta solicita escrita; monitor solicita leitura. Não guardar PAT ou chave privada do app no modo OIDC.
+
+Variáveis não secretas do executor: `VAULT_AUTH_MODE=oidc` e `VAULT_APP_CLIENT_ID=<client-id-do-app>`. O destino `VAULT_REPOSITORY` deve apontar para `kb-media-tech/kb-creator-data`. A configuração atual por PAT continua ativa até a migração ser concluída; preparar o código não comprova a troca de identidade.
+
+## Corte sem interromper a operação
+
+1. Confirmar transferência dos dois repositórios para a organização e criação/instalação limitada do app.
+2. Transferir preservando nomes, histórico e visibilidade; confirmar permissões e acesso da conexão de manutenção.
+3. Criar os vínculos de confiança OIDC e configurar as variáveis/destino.
+4. Executar coleta e monitor, conferir as etapas de identidade, escrita/leitura privada e revogação do token temporário.
+5. Conferir execução agendada. Só então retirar o secret e revogar o PAT antigo, com confirmação específica para a revogação.
+
+O recurso de federação de GitHub Apps está em prévia pública. Isso elimina a tarefa periódica de renovar o PAT para estes workflows, mas não garante que um provedor nunca revogue um acesso ou exija uma intervenção por mudança de política. Em caso de falha OIDC, a execução deve falhar; não deve tentar voltar silenciosamente a uma credencial pessoal.
+
+## Demais provedores
+
+- Google: OAuth refresh já renova o access token automaticamente; expiração de consentimento, modo de teste ou revogação da conta ainda exigem tratamento. Para rotinas de servidor, avaliar identidade de serviço/federação por propriedade, sem pedir acesso a contas de criadores.
+- Cloudflare: a conexão utilizada nesta sessão é OAuth gerenciada. O secret `CLOUDFLARE_API_TOKEN` do portal é outra credencial; sua validade não pode ser inferida pela conexão. O inventário de tokens retornou acesso negado, sem valores lidos.
+- YouTube: chave de API restrita ao serviço/projeto, conforme o provedor; não confundir validade com quota. Ainda não configurada neste coletor.
+- CircleCI: três tokens de GitHub identificados; migrar autenticação de publicação após conferir os contextos e usos reais. Não revogar nem alterar o prazo de um token de publicação a partir do nome.
+- Vercel/Supabase/SMTP/Discord: inventariar metadados no provedor quando houver acesso. Secrets do GitHub não revelam a validade de suas credenciais e não comprovam o que está configurado externamente.
+
+Referências oficiais: [OIDC para GitHub Apps](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/workload-federation-in-github-apps), [políticas de confiança](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/creating-a-workload-federation-policy-for-a-github-app), [action oficial](https://github.com/actions/create-github-app-token/tree/acaece7d8da19e4b5d04e168913c70a76932682e).
