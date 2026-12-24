@@ -1,31 +1,32 @@
 # Estado verificável
 
-## Entrega inicial
+## Operação atual — 24/12/2026
 
-- Repositório público `YakuzaTKF/kb-creator-analytics` e armazém privado `YakuzaTKF/kb-creator-data` criados.
-- Implementados contratos pseudônimos, replay idempotente, revisão de fechamentos, métricas por criador, comparação de janelas e recuperação lexical local.
-- Implementados adaptadores de leitura Search Console, GA4 e YouTube público, além de importação de lotes/exportação de backend no contrato financeiro.
-- 31 testes offline cobrem moeda, revisão, privacidade, cobertura, integridade, feedback e evolução sem aprendizado duplicado. Isso não comprova coleta de APIs reais.
-- Workflows publicados para CI, coleta a cada 30 minutos e monitor a cada duas horas, com saída pública limitada e escrita privada. Workflow de coleta confirmado como ativo.
-- Código publicado no commit `ec699dba3c0602fb516d7f320ecf7e6b92ab47d9`; [CI de push aprovado](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51509747816). O armazém foi inicializado no commit `29387a34d1cca591684f99d78cb61975b0947f9a`, sem dados de produção.
-- Fluxo de evolução documentado em [continuous-improvement.md](docs/continuous-improvement.md), aproveitando padrões conferidos do Code Radar Lab.
+- [kb-media-tech/kb-creator-analytics](https://github.com/kb-media-tech/kb-creator-analytics): código e execução públicos.
+- `kb-media-tech/kb-creator-data`: configuração, eventos, métricas, evidências e relatórios privados.
+- Os dois repositórios foram transferidos com autorização, mantendo os IDs, nomes, históricos e visibilidades. A conexão de manutenção recebeu os mesmos dois repositórios na organização.
+- GitHub App privado instalado somente no armazém: Contents write e Metadata read; monitor solicita Contents read. Sem client secret e sem chave privada.
+- Federação OIDC limitada aos arquivos `collect.yml` e `monitor.yml`, branch `main`, eventos `schedule` e `workflow_dispatch`.
+- Versão `fe925c6a73249555a51dd679b696dd1c37fff28d`: workflows exclusivamente OIDC, sem referência a `secrets.VAULT_TOKEN` ou fallback para PAT. O secret antigo continua armazenado sem uso; não precisa ser renovado para estes workflows.
 
-## Dependências de ativação
+## Validação
 
-- Acesso da conexão GitHub liberado para os dois repositórios novos, preservando a lista anterior.
-- `VAULT_REPOSITORY` e `VAULT_TOKEN` configurados e validados por execução. Credencial limitada a Contents read/write em `kb-creator-data`, com expiração em 23/01/2027; renovar antes do vencimento para manter a gravação automática.
-- As propriedades Search Console/GA4, os canais sociais e as redes publicitárias ainda precisam ser identificados e conectados com credenciais próprias.
-- O backend do portal/comercial precisa produzir o contrato de eventos/exportação. Este repositório não altera os frontends ou dispara anúncios para testar.
-- [Primeira coleta manual](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51510507180) aprovada em 24/12/2026: gravação privada verificada, relatórios e heartbeat salvos com estado `awaiting_sources` / `no_external_sources`.
-- [Primeiro monitor manual](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51510620681) aprovado: heartbeat privado acessível e recente.
-- Disparo com evento `schedule` ainda não observado nesta validação. Agenda habilitada e execução manual aprovada não comprovam funcionamento ininterrupto.
+- 49 testes offline e política da árvore pública aprovados.
+- [CI da versão final](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51603216207): sucesso.
+- [Coleta OIDC final](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51603249453): troca de identidade, gravação privada e encerramento do token temporário aprovados.
+- [Monitor OIDC final](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51603282060): troca por token de leitura, heartbeat privado e encerramento aprovados.
+- [Primeira coleta OIDC](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51602676526): sucesso antes da retirada do caminho antigo no código.
+- [Coleta agendada anterior à migração](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51580141358): sucesso. [Monitor agendado anterior](https://github.com/kb-media-tech/kb-creator-analytics/actions/runs/51579552496): falhou; logs sanitizados não permitem atribuir a causa exata. Monitor atual aprovado.
+- Agendas ativas: coleta a cada 30 minutos e monitor a cada duas horas. Evento agendado da versão exclusivamente OIDC ainda não observado nesta validação; disparos manuais não comprovam funcionamento ininterrupto.
 
-Sem fonte configurada, o estado do negócio permanece `awaiting_sources`. Sem armazenamento configurado, a coleta falha explicitamente. Não declarar operação de métricas reais em produção a partir dos testes sintéticos.
+## Dados e qualidade
 
-## Reforços integrados e identidade preparada
+Contratos pseudônimos, replay idempotente, revisão financeira, moedas separadas, janelas e cobertura; checkpoints/cache verificável por fonte e backoff/Retry-After. Recuperação local BM25/RRF, validade e integridade dos cartões, citações por revisão Git. Os oito casos sintéticos de recuperação são avaliação de desenvolvimento, sem eficácia comercial comprovada.
 
-O [PR #2](https://github.com/YakuzaTKF/kb-creator-analytics/pull/2) foi integrado: checkpoints por fonte, cache verificável, backoff/Retry-After, BM25/RRF sobre evidências, citações e avaliação local. 49 regressões offline passaram e o [CI do commit integrado](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51513267090) foi aprovado. Oito casos sintéticos de recuperação tiveram zero falso aceite nas três perguntas negativas, sem comprovar eficácia geral.
+Padrões avaliados em Haystack, LlamaIndex, dlt e Ragas estão em [technology-review.md](docs/technology-review.md), sem novas dependências ou código externo copiado. O [PR #2](https://github.com/kb-media-tech/kb-creator-analytics/pull/2) preserva a revisão desses reforços.
 
-A [coleta da versão integrada](https://github.com/YakuzaTKF/kb-creator-analytics/actions/runs/51513368328) foi aprovada e gravou checkpoints e cartões verificados no armazém privado. Usou o acesso por PAT existente: a etapa OIDC foi explicitamente ignorada por ainda não estar configurada. As fontes reais continuam desabilitadas; a execução comprova persistência e compatibilidade, não leitura comercial.
+## Pendências de fontes e demais credenciais
 
-A troca real de identidade ainda depende da confirmação para transferir somente os dois novos repositórios à organização e configurar a aplicação privada. O código preparado não remove sozinho a expiração do PAT atual. O inventário de metadados de credenciais foi salvo exclusivamente no armazém privado; acessos de outros produtos não foram alterados.
+As fontes Search Console, GA4 e YouTube permanecem desabilitadas; propriedades/canais e autorizações ainda não configurados. Redes publicitárias precisam de seleção e adaptador próprios. O backend precisa fornecer eventos/exportações no contrato. O estado privado continua `awaiting_sources` / `no_external_sources`; uma coleta vazia prova persistência, não métricas comerciais reais.
+
+A migração OIDC elimina a renovação manual do PAT **destes dois workflows**. Os tokens do outro RAG e do CircleCI continuam no inventário privado com seus prazos anteriores; não foram renovados ou revogados. A validade das chaves Cloudflare/Discord e de outros provedores não está comprovada. Detalhes em [workload-identity.md](docs/workload-identity.md).
