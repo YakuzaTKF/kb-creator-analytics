@@ -6,7 +6,8 @@ from .domain import (build_report, canonical, day, event, exact, identifier, mer
                      merge_settlements, require, settlement, utc)
 from .github_store import safe_path
 from .evolution import advance, digest, validate_feedback, feedback_summary
-from .retrieval import cards
+from .retrieval import cards, seal_card
+from .checkpoints import collect_managed
 from .sources import collect_sources, secret
 from .transport import request_json
 
@@ -95,19 +96,24 @@ def run(store, now=None, code_revision="unknown", http=request_json, collection_
         value = row.get("creator_id"), row.get("link_id")
         require(key not in attribution or attribution[key] == value, "session_attribution_changed")
         attribution[key] = value
-    snapshots, source_status = collect_sources(config["sources"], now, http)
+    optional = getattr(store, "read_optional", lambda path, default: default)
+    checkpoint_state = optional("state/source-checkpoints.json", {"schema_version": 1, "sources": {}})
+    prior_snapshots = {source["id"]: optional("external/" + identifier(source["id"]) + ".json", None)
+                       for source in config["sources"] if source.get("enabled")}
+    snapshots, source_status, checkpoint_state = collect_managed(config["sources"], now, checkpoint_state,
+                                                                 prior_snapshots, http)
     statuses = export_status + source_status
-    failed = any(s["status"] == "collection_failed" for s in statuses)
+    failed = any(s["status"] in {"collection_failed", "backoff"} for s in statuses)
     report = build_report(events, settlements, now, connected=config["event_collection_enabled"])
     report.update({"sources": statuses, "input_revision": store.head, "code_revision": code_revision})
-    report["collection_status"] = "partial" if failed else "complete" if any(s["status"] == "collected" for s in statuses) else "no_external_sources"
+    report["collection_status"] = "partial" if failed else "complete" if any(s["status"] in {"collected", "cached"} for s in statuses) else "no_external_sources"
     if failed:
         report["alerts"].append({"code": "source_collection_failed", "severity": "data_quality"})
     previous_evolution = store.read("state/evolution.json")
     feedback = validate_feedback(store.read("feedback/inputs.json"))
     # Exclude polling timestamps: observing identical source data is not new learning.
     evidence_digest = digest({"events": events, "settlements": settlements,
-                              "external": {key: {k: v for k, v in snapshot.items() if k != "collected_at"}
+                              "external": {key: {k: v for k, v in snapshot.items() if k not in {"collected_at", "observed_at"}}
                                            for key, snapshot in snapshots.items()}})
     evolution = advance(previous_evolution, report, snapshots, evidence_digest,
                         collection_id or "local-" + now.strftime("%Y%m%d%H%M%S"), now)
@@ -122,6 +128,7 @@ def run(store, now=None, code_revision="unknown", http=request_json, collection_
     files = {"reports/latest.json": report, "reports/creators.json": by_creator,
              "state/settlements.json": settlements,
              "state/evolution.json": evolution,
+             "state/source-checkpoints.json": checkpoint_state,
              "reports/next-actions.json": {"schema_version": 1, "generated_at": now.isoformat(),
                                            "actions": evolution["next_actions"], "automatic_execution": False},
              "reports/feedback.json": feedback_summary(feedback),
@@ -141,18 +148,23 @@ def run(store, now=None, code_revision="unknown", http=request_json, collection_
     documents = files["knowledge/contexts.json"]
     documents.append({"id": "evolution", "title": "Evolução melhorias prioridades hipóteses ações feedback lacunas",
                       "generated_at": now.isoformat(), "status": "proposals_only",
-                      "source": {"path": "reports/next-actions.json", "section": "actions"},
+                      "source": {"path": "reports/next-actions.json", "pointers": ["/actions"],
+                                 "related": [{"path": "reports/feedback.json", "pointers": ["/needs_recheck"]},
+                                             {"path": "state/evolution.json", "pointers": ["/causal_benefit_verified"]}]},
                       "evidence": {"actions": evolution["next_actions"], "needs_recheck": feedback_summary(feedback)["needs_recheck"],
                                    "causal_benefit_verified": False}})
     for key, snapshot in snapshots.items():
-        documents.append({"id": key, "title": {"search_console": "Google SEO busca orgânica cliques impressões CTR posição",
+        source_state = next(row["status"] for row in source_status if row["id"] == key)
+        documents.append({"id": "source-" + key, "title": {"search_console": "Google SEO busca orgânica cliques impressões CTR posição",
                            "ga4": "Aquisição tráfego canais Google redes sociais sessões conversões engajamento",
                            "youtube_public": "YouTube redes sociais audiência inscritos views sinais públicos"}[snapshot["kind"]],
-                          "generated_at": snapshot["collected_at"], "status": snapshot["coverage"],
-                          "source": {"path": "external/" + key + ".json", "section": "rows"},
+                          "generated_at": snapshot["collected_at"],
+                          "status": "stale_after_failure" if source_state in {"collection_failed", "backoff"} else snapshot["coverage"],
+                          "source": {"path": "external/" + key + ".json", "pointers": ["/rows", "/coverage", "/limits"]},
                           "evidence": {"rows": snapshot["rows"][:20], "coverage": snapshot["coverage"],
                                        "limits": snapshot["limits"], "period": snapshot.get("period"),
                                        "timezone": snapshot.get("timezone"), "context_rows_truncated": len(snapshot["rows"]) > 20}})
+    files["knowledge/contexts.json"] = [seal_card(doc) for doc in documents]
     files["state/manifest.json"] = {"schema_version": 1, "event_files": sorted(partitions),
                                      "settlement_file": "state/settlements.json", "generated_at": now.isoformat(),
                                      "last_input_revision": store.head}

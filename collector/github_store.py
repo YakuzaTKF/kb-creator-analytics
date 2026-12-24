@@ -3,7 +3,7 @@ import base64
 import json
 import re
 from .domain import canonical, require
-from .transport import request_json, MAX_BYTES
+from .transport import request_json, MAX_BYTES, SourceFailure
 
 
 class GitHubStore:
@@ -36,6 +36,14 @@ class GitHubStore:
         require(result.get("encoding") == "base64" and result.get("size", MAX_BYTES + 1) <= 600_000,
                 "vault_file_too_large")
         return json.loads(base64.b64decode(result["content"], validate=False))
+
+    def read_optional(self, path, default):
+        try:
+            return self.read(path)
+        except SourceFailure as error:
+            if error.status == 404:
+                return default
+            raise
 
     def write(self, files):
         require(self.head is not None and len(files) <= 100, "invalid_commit")

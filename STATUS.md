@@ -21,3 +21,9 @@
 - Disparo com evento `schedule` ainda não observado nesta validação. Agenda habilitada e execução manual aprovada não comprovam funcionamento ininterrupto.
 
 Sem fonte configurada, o estado do negócio permanece `awaiting_sources`. Sem armazenamento configurado, a coleta falha explicitamente. Não declarar operação de métricas reais em produção a partir dos testes sintéticos.
+
+## Reforços em revisão
+
+O [PR #2](https://github.com/YakuzaTKF/kb-creator-analytics/pull/2) prepara identidade OIDC sem chave fixa, checkpoints por fonte, cache verificável, backoff/Retry-After, BM25/RRF sobre evidências e avaliação local. 49 regressões offline passaram; oito casos sintéticos de recuperação tiveram zero falso aceite nas três perguntas negativas, sem comprovar eficácia geral.
+
+A troca real de identidade ainda depende da confirmação para transferir somente os dois novos repositórios à organização e configurar a aplicação privada. O código preparado não remove sozinho a expiração do PAT atual. O inventário de metadados de credenciais foi salvo exclusivamente no armazém privado; acessos de outros produtos não foram alterados.
